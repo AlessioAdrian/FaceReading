@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusID - Chamada Automática</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Biblioteca IA (fork estável Vladmandic) -->
+    <script src="https://unpkg.com/@vladmandic/face-api/dist/face-api.js"></script>
+    <!-- Biblioteca SheetJS para ler e gerar planilhas Excel (.xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+    <script defer src="app.js"></script>
+</head>
+<body>
+    <header>
+        <h1>CampusID <span>• Chamada Facial</span></h1>
+        <div class="nav-tabs">
+            <button id="tabMonitoramento" class="tab-btn active">Monitoramento</button>
+            <button id="tabAdmin" class="tab-btn">Painel Admin</button>
+        </div>
+    </header>
+
+    <!-- ABA 1: MONITORAMENTO & CHAMADA EXCEL -->
+    <main id="viewMonitoramento" class="container tab-content active">
+        <section class="camera-section">
+            <h2>Monitoramento em Tempo Real</h2>
+            <div class="video-container">
+                <video id="video" autoplay muted playsinline></video>
+                <canvas id="overlay"></canvas>
+            </div>
+            <div id="status" class="status-loading">Carregando IA...</div>
+        </section>
+
+        <section class="report-section">
+            <h2>Lista de Chamada (Excel)</h2>
+
+            <!-- Controles do Excel -->
+            <div class="excel-controls">
+                <label for="uploadExcel" class="btn-excel">📂 Importar Planilha</label>
+                <input type="file" id="uploadExcel" accept=".xlsx, .xls, .csv" style="display: none;">
+                <button id="exportExcel" class="btn-success" disabled>📥 Baixar Chamada</button>
+                <button id="btnLimparChamada" class="btn-danger" type="button">🗑️ Zerar</button>
+            </div>
+
+            <!-- Resumo da Chamada -->
+            <div id="resumo-chamada" class="resumo-grid">
+                <div class="resumo-card">
+                    <span class="resumo-label">Total</span>
+                    <strong id="count-total">0</strong>
+                </div>
+                <div class="resumo-card card-presentes">
+                    <span class="resumo-label">Presentes</span>
+                    <strong id="count-presentes">0</strong>
+                </div>
+                <div class="resumo-card card-ausentes">
+                    <span class="resumo-label">Faltam</span>
+                    <strong id="count-ausentes">0</strong>
+                </div>
+            </div>
+
+            <!-- Tabela -->
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome do Aluno</th>
+                            <th>Status</th>
+                            <th>Horário</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="chamada-body">
+                        <tr>
+                            <td colspan="4" style="text-align:center; color:#94a3b8;">
+                                Importe uma planilha Excel para começar
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- ABA 2: ADMIN (CADASTRO DE ROSTOS PELA CÂMERA) -->
+    <main id="viewAdmin" class="container tab-content">
+        <section class="cadastro-section">
+            <h2>Cadastrar Novo Usuário</h2>
+            <form id="cadastroForm">
+                <div class="form-group">
+                    <label for="cadNome">Nome Completo:</label>
+                    <input type="text" id="cadNome" required placeholder="Ex: Ana Silva">
+                </div>
+                <div class="form-group">
+                    <label for="cadFuncao">Função:</label>
+                    <select id="cadFuncao">
+                        <option value="Aluno">Aluno</option>
+                        <option value="Professor">Professor</option>
+                        <option value="Funcionario">Funcionário</option>
+                    </select>
+                </div>
+
+                <div class="camera-capture-box">
+                    <video id="videoCapture" autoplay muted playsinline width="320" height="240"></video>
+                    <button type="button" id="btnTirarFoto">📸 Capturar Rosto</button>
+                    <canvas id="canvasPreview" width="320" height="240" style="display:none;"></canvas>
+                    <div id="captureStatus"></div>
+                </div>
+
+                <button type="submit" id="btnSalvarCadastro" disabled>Salvar Registro</button>
+            </form>
+        </section>
+
+        <section class="lista-section">
+            <h2>Pessoas Cadastradas (App)</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Função</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usuarios-cadastrados-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
