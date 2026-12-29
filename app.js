@@ -162,6 +162,10 @@ async function iniciarAplicativo() {
         await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
         await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
         await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+        await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL); // NOVO: melhor para celular/Firefox
+        await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
 
         await atualizarFaceMatcher();
 
@@ -420,7 +424,6 @@ btnTirarFoto.addEventListener('click', async () => {
     const ctx = canvasPreview.getContext('2d');
     ctx.drawImage(videoCapture, 0, 0, canvasPreview.width, canvasPreview.height);
 
-    // Mostra a foto capturada na tela para você ver se ela não está preta ou cortada
     canvasPreview.style.display = "block";
     canvasPreview.style.maxWidth = "100%";
     canvasPreview.style.height = "auto";
@@ -428,21 +431,35 @@ btnTirarFoto.addEventListener('click', async () => {
     captureStatus.innerText = "Validando enquadramento do rosto...";
     captureStatus.className = "";
 
-    const opcoesValidacao = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.25 });
+    try {
+        // 1ª tentativa: SsdMobilenetv1 (bem flexível)
+        let detection = await faceapi.detectSingleFace(
+            canvasPreview,
+            new faceapi.SsdMobilenetv1Options({ minConfidence: 0.20 })
+        );
 
-    // Passa o canvasPreview diretamente (muito mais confiável no celular que Base64)
-    const detection = await faceapi.detectSingleFace(canvasPreview, opcoesValidacao);
+        // 2ª tentativa (fallback ideal para Firefox Mobile e selfies de perto): TinyFaceDetector
+        if (!detection) {
+            detection = await faceapi.detectSingleFace(
+                canvasPreview,
+                new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 })
+            );
+        }
 
-    if (detection) {
-        fotoCapturadaBase64 = canvasPreview.toDataURL('image/jpeg', 0.85);
-        captureStatus.innerText = "✔️ Rosto detectado com sucesso!";
-        captureStatus.className = "text-success";
-        btnSalvarCadastro.disabled = false;
-    } else {
-        fotoCapturadaBase64 = null;
-        captureStatus.innerText = `❌ Nenhum rosto detectado (${canvasPreview.width}x${canvasPreview.height}).`;
+        if (detection) {
+            fotoCapturadaBase64 = canvasPreview.toDataURL('image/jpeg', 0.85);
+            captureStatus.innerText = "✔️ Rosto detectado com sucesso!";
+            captureStatus.className = "text-success";
+            btnSalvarCadastro.disabled = false;
+        } else {
+            fotoCapturadaBase64 = null;
+            captureStatus.innerText = `❌ Nenhum rosto detectado (${canvasPreview.width}x${canvasPreview.height}). Afaste um pouco o celular.`;
+            captureStatus.className = "text-danger";
+            btnSalvarCadastro.disabled = true;
+        }
+    } catch (erro) {
+        captureStatus.innerText = "Erro na IA: " + erro.message;
         captureStatus.className = "text-danger";
-        btnSalvarCadastro.disabled = true;
     }
 });
 
