@@ -409,15 +409,27 @@ btnLimparChamada.addEventListener('click', () => {
 
 // --- 8. PAINEL ADMIN (CAPTURA E LISTAGEM) ---
 btnTirarFoto.addEventListener('click', async () => {
+    // 1. Garante que o vídeo já carregou a imagem
+    if (!videoCapture.videoWidth || !videoCapture.videoHeight) {
+        captureStatus.innerText = "Aguarde a câmera carregar totalmente...";
+        return;
+    }
+
+    // 2. Ajusta o canvas para a proporção REAL da câmera (evita rosto achatado no celular)
+    canvasPreview.width = videoCapture.videoWidth;
+    canvasPreview.height = videoCapture.videoHeight;
+
     const ctx = canvasPreview.getContext('2d');
-    ctx.drawImage(videoCapture, 0, 0, 320, 240);
-    const dataUrl = canvasPreview.toDataURL('image/jpeg');
+    ctx.drawImage(videoCapture, 0, 0, canvasPreview.width, canvasPreview.height);
+    const dataUrl = canvasPreview.toDataURL('image/jpeg', 0.85);
 
     captureStatus.innerText = "Validando enquadramento do rosto...";
     captureStatus.className = "";
 
+    // 3. Usa opções mais flexíveis para celular
+    const opcoesValidacao = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.30 });
     const img = await faceapi.fetchImage(dataUrl);
-    const detection = await faceapi.detectSingleFace(img);
+    const detection = await faceapi.detectSingleFace(img, opcoesValidacao);
 
     if (detection) {
         fotoCapturadaBase64 = dataUrl;
@@ -426,12 +438,11 @@ btnTirarFoto.addEventListener('click', async () => {
         btnSalvarCadastro.disabled = false;
     } else {
         fotoCapturadaBase64 = null;
-        captureStatus.innerText = "❌ Nenhum rosto detectado. Olhe para a câmera e tente de novo.";
+        captureStatus.innerText = "❌ Nenhum rosto detectado. Tente em um local mais iluminado e olhe para a câmera.";
         captureStatus.className = "text-danger";
         btnSalvarCadastro.disabled = true;
     }
 });
-
 cadastroForm.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!fotoCapturadaBase64) return;
